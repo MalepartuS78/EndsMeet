@@ -1,10 +1,10 @@
 // Вставьте сюда ваш URL веб-приложения Google Apps Script (заканчивается на /exec),
 // чтобы не вводить его вручную на новых устройствах:
-const DEFAULT_API_URL = "";
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbych-8hdzrLRL4R5czVcTwsmnLngbuqRHCoG1NPlUSHqzlXaOhjhOZchXOtABFxOd5k/exec";
 
 const state = {
   apiUrl: localStorage.getItem("fin_api_url") || DEFAULT_API_URL,
-  pin: localStorage.getItem("fin_api_pin") || "",
+  pin: localStorage.getItem("fin_api_pin") || "1234",
   sheet: localStorage.getItem("fin_active_sheet") || "", // Пусто = автовыбор текущего года
   data: null,
   activeEdit: null
