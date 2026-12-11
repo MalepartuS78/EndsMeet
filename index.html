@@ -45,6 +45,9 @@
       </div>
     </section>
 
+    <!-- Быстрая кнопка списания покупки -->
+    <button id="quickSpendBtn" class="spend-cta">− Списать покупку с кошелька / карты</button>
+
     <!-- Переключатель вкладок -->
     <nav class="tabs">
       <button class="tab active" data-tab="accountsTab">Счета и доходы</button>
@@ -68,6 +71,28 @@
       <div id="expensesList" class="card-list"></div>
     </section>
   </main>
+
+  <!-- Модальное окно быстрого списания покупки -->
+  <div id="spendModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Списать покупку</h3>
+      <label class="field-label">Сумма покупки (₽)</label>
+      <input type="number" id="spendAmountInput" inputmode="decimal" placeholder="Например: 450" />
+
+      <label class="field-label">С какого счета списать?</label>
+      <select id="spendAccountSelect"></select>
+
+      <label class="field-label">Вычесть из планируемого расхода? (необязательно)</label>
+      <select id="spendExpenseSelect">
+        <option value="">— Обычная трата (не из плана) —</option>
+      </select>
+
+      <div class="modal-actions">
+        <button id="cancelSpendBtn" class="btn secondary">Отмена</button>
+        <button id="confirmSpendBtn" class="btn danger">Списать</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Модальное окно редактирования значения -->
   <div id="editModal" class="modal hidden">

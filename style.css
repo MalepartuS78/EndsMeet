@@ -70,7 +70,7 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .metric-card {
@@ -100,6 +100,24 @@ body {
 .metric-card .sub {
   font-size: 0.75rem;
   color: #cbd5e1;
+}
+
+.spend-cta {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  color: #fff;
+  font-size: 0.98rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+}
+
+.spend-cta:active {
+  transform: scale(0.99);
 }
 
 .tabs {
@@ -212,14 +230,15 @@ body {
   gap: 12px;
 }
 
-.modal-box input {
+.modal-box input,
+.modal-box select {
   width: 100%;
   padding: 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 .field-label {
@@ -266,6 +285,11 @@ body {
 
 .btn.primary {
   background: var(--accent);
+  color: white;
+}
+
+.btn.danger {
+  background: var(--danger);
   color: white;
 }
 

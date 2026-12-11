@@ -1,5 +1,9 @@
+// Вставьте сюда ваш URL веб-приложения Google Apps Script (заканчивается на /exec),
+// чтобы не вводить его вручную на новых устройствах:
+const DEFAULT_API_URL = "";
+
 const state = {
-  apiUrl: localStorage.getItem("fin_api_url") || "https://script.google.com/macros/s/AKfycbych-8hdzrLRL4R5czVcTwsmnLngbuqRHCoG1NPlUSHqzlXaOhjhOZchXOtABFxOd5k/exec",
+  apiUrl: localStorage.getItem("fin_api_url") || DEFAULT_API_URL,
   pin: localStorage.getItem("fin_api_pin") || "",
   data: null,
   activeEdit: null
@@ -32,6 +36,7 @@ function setupTabs() {
   document.getElementById("onlyActiveExp").addEventListener("change", renderLists);
   document.getElementById("refreshBtn").addEventListener("click", fetchData);
   document.getElementById("settingsBtn").addEventListener("click", openSettings);
+  document.getElementById("quickSpendBtn").addEventListener("click", openSpendModal);
 }
 
 async function fetchData() {
@@ -127,9 +132,41 @@ function createRowItem(title, formattedVal, rawVal, onClick) {
   return div;
 }
 
+function openSpendModal() {
+  if (!state.data) {
+    alert("Сначала загрузите данные из таблицы");
+    return;
+  }
+
+  const accSelect = document.getElementById("spendAccountSelect");
+  accSelect.innerHTML = "";
+  state.data.accounts.forEach((acc) => {
+    const opt = document.createElement("option");
+    opt.value = acc.row;
+    opt.textContent = `${acc.name} (${acc.formatted})`;
+    accSelect.appendChild(opt);
+  });
+
+  const expSelect = document.getElementById("spendExpenseSelect");
+  expSelect.innerHTML = `<option value="">— Обычная трата (не из плана) —</option>`;
+  state.data.expenses
+    .filter((e) => e.raw !== "" && Number(e.raw) > 0)
+    .forEach((exp) => {
+      const opt = document.createElement("option");
+      opt.value = exp.row;
+      opt.textContent = `${exp.name} (план: ${exp.formatted})`;
+      expSelect.appendChild(opt);
+    });
+
+  document.getElementById("spendAmountInput").value = "";
+  document.getElementById("spendModal").classList.remove("hidden");
+  document.getElementById("spendAmountInput").focus();
+}
+
 function setupModals() {
   const editModal = document.getElementById("editModal");
   const modalInput = document.getElementById("modalInput");
+  const spendModal = document.getElementById("spendModal");
 
   document.querySelectorAll(".quick-btns button[data-delta]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -160,12 +197,37 @@ function setupModals() {
     await sendUpdate(payload);
   });
 
+  // Модальное окно списания покупки
+  document.getElementById("cancelSpendBtn").addEventListener("click", () => {
+    spendModal.classList.add("hidden");
+  });
+
+  document.getElementById("confirmSpendBtn").addEventListener("click", async () => {
+    const amount = Number(document.getElementById("spendAmountInput").value);
+    if (!amount || amount <= 0) {
+      alert("Введите сумму покупки больше 0");
+      return;
+    }
+    const accountRow = Number(document.getElementById("spendAccountSelect").value);
+    const expenseRowVal = document.getElementById("spendExpenseSelect").value;
+
+    spendModal.classList.add("hidden");
+    await sendUpdate({
+      pin: state.pin,
+      action: "spend",
+      amount,
+      accountRow,
+      expenseRow: expenseRowVal ? Number(expenseRowVal) : null
+    });
+  });
+
+  // Настройки
   document.getElementById("closeSettingsBtn").addEventListener("click", () => {
     document.getElementById("settingsModal").classList.add("hidden");
   });
 
   document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-    state.apiUrl = document.getElementById("apiUrlInput").value.trim();
+    state.apiUrl = document.getElementById("apiUrlInput").value.trim() || DEFAULT_API_URL;
     state.pin = document.getElementById("apiPinInput").value.trim();
     localStorage.setItem("fin_api_url", state.apiUrl);
     localStorage.setItem("fin_api_pin", state.pin);
