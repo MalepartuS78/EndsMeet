@@ -1,4 +1,4 @@
-const CACHE_NAME = "fin-2026-v2";
+const CACHE_NAME = "fin-pwa-v3";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (e) => {

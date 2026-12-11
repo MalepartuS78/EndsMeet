@@ -4,14 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Финансы 2026</title>
+  <title>Финансы</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
     <div>
-      <h1>Финансы 2026</h1>
+      <select id="sheetSelect" class="sheet-select" title="Выбор листа (года)">
+        <option value="">Финансы...</option>
+      </select>
       <p id="subDate" class="subtext">Загрузка...</p>
     </div>
     <div class="top-actions">
@@ -116,11 +118,18 @@
   <!-- Модальное окно настроек подключения -->
   <div id="settingsModal" class="modal hidden">
     <div class="modal-box">
-      <h3>Подключение к Google Таблице</h3>
+      <h3>Подключение и листы</h3>
       <label class="field-label">URL веб-приложения (Apps Script)</label>
       <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       <label class="field-label">Секретный PIN-код</label>
       <input type="password" id="apiPinInput" placeholder="1234" />
+
+      <hr class="divider" />
+      <label class="field-label">Переход на новый год</label>
+      <button type="button" id="createNextYearBtn" class="btn outline">
+        + Создать лист следующего года
+      </button>
+
       <div class="modal-actions">
         <button id="closeSettingsBtn" class="btn secondary">Закрыть</button>
         <button id="saveSettingsBtn" class="btn primary">Сохранить</button>

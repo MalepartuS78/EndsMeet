@@ -26,7 +26,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
+  padding: 14px 16px;
   background: rgba(30, 41, 59, 0.9);
   backdrop-filter: blur(8px);
   position: sticky;
@@ -35,12 +35,25 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
-.topbar h1 {
-  font-size: 1.2rem;
+.sheet-select {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 3px;
+  cursor: pointer;
+}
+
+.sheet-select option {
+  background: var(--card);
+  color: var(--text);
 }
 
 .subtext {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
@@ -246,6 +259,12 @@ body {
   color: var(--muted);
 }
 
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+
 .quick-btns {
   display: flex;
   flex-wrap: wrap;
@@ -296,4 +315,10 @@ body {
 .btn.secondary {
   background: var(--border);
   color: var(--text);
+}
+
+.btn.outline {
+  background: transparent;
+  border: 1px dashed var(--accent);
+  color: #60a5fa;
 }

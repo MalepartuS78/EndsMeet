@@ -5,6 +5,7 @@ const DEFAULT_API_URL = "";
 const state = {
   apiUrl: localStorage.getItem("fin_api_url") || DEFAULT_API_URL,
   pin: localStorage.getItem("fin_api_pin") || "",
+  sheet: localStorage.getItem("fin_active_sheet") || "", // Пусто = автовыбор текущего года
   data: null,
   activeEdit: null
 };
@@ -37,16 +38,28 @@ function setupTabs() {
   document.getElementById("refreshBtn").addEventListener("click", fetchData);
   document.getElementById("settingsBtn").addEventListener("click", openSettings);
   document.getElementById("quickSpendBtn").addEventListener("click", openSpendModal);
+
+  // Переключение листа (года)
+  document.getElementById("sheetSelect").addEventListener("change", (e) => {
+    state.sheet = e.target.value;
+    localStorage.setItem("fin_active_sheet", state.sheet);
+    fetchData();
+  });
 }
 
 async function fetchData() {
   setLoading(true);
   try {
-    const url = `${state.apiUrl}?pin=${encodeURIComponent(state.pin)}`;
+    const params = new URLSearchParams({
+      pin: state.pin,
+      sheet: state.sheet
+    });
+    const url = `${state.apiUrl}?${params.toString()}`;
     const res = await fetch(url);
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || "Ошибка загрузки");
     state.data = json.data;
+    state.sheet = json.data.currentSheet;
     renderDashboard();
   } catch (err) {
     alert("Ошибка синхронизации: " + err.message);
@@ -57,7 +70,18 @@ async function fetchData() {
 
 function renderDashboard() {
   if (!state.data) return;
-  const { metrics } = state.data;
+  const { metrics, currentSheet, availableSheets } = state.data;
+
+  // Заполняем селектор листов
+  const sheetSelect = document.getElementById("sheetSelect");
+  sheetSelect.innerHTML = "";
+  (availableSheets || [currentSheet]).forEach((name) => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    if (name === currentSheet) opt.selected = true;
+    sheetSelect.appendChild(opt);
+  });
 
   document.getElementById("subDate").textContent = `${metrics.today} • З/п: ${metrics.payday}`;
   document.getElementById("mDaily").textContent = metrics.dailyLimit;
@@ -188,6 +212,7 @@ function setupModals() {
     if (!state.activeEdit) return;
     const payload = {
       pin: state.pin,
+      sheet: state.sheet,
       action: state.activeEdit.action,
       row: state.activeEdit.row,
       col: state.activeEdit.col,
@@ -214,10 +239,30 @@ function setupModals() {
     spendModal.classList.add("hidden");
     await sendUpdate({
       pin: state.pin,
+      sheet: state.sheet,
       action: "spend",
       amount,
       accountRow,
       expenseRow: expenseRowVal ? Number(expenseRowVal) : null
+    });
+  });
+
+  // Создание листа нового года
+  document.getElementById("createNextYearBtn").addEventListener("click", async () => {
+    const match = (state.sheet || "").match(/(\d{4})/);
+    const currentYear = match ? Number(match[1]) : new Date().getFullYear();
+    const targetYear = currentYear + 1;
+
+    if (!confirm(`Продублировать лист «${state.sheet || "текущий"}» и создать «Финансы ${targetYear}»?`)) {
+      return;
+    }
+
+    document.getElementById("settingsModal").classList.add("hidden");
+    await sendUpdate({
+      pin: state.pin,
+      sheet: state.sheet,
+      action: "createNextYearSheet",
+      targetYear
     });
   });
 
@@ -261,6 +306,8 @@ async function sendUpdate(payload) {
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || "Ошибка записи");
     state.data = json.data;
+    state.sheet = json.data.currentSheet;
+    localStorage.setItem("fin_active_sheet", state.sheet);
     renderDashboard();
   } catch (err) {
     alert("Не удалось сохранить: " + err.message);
