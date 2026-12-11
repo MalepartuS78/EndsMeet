@@ -1,0 +1,213 @@
+const state = {
+  apiUrl: localStorage.getItem("fin_api_url") || "",
+  pin: localStorage.getItem("fin_api_pin") || "",
+  data: null,
+  activeEdit: null
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  setupTabs();
+  setupModals();
+
+  if (!state.apiUrl || !state.pin) {
+    openSettings();
+  } else {
+    fetchData();
+  }
+});
+
+function setupTabs() {
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab, .tab-content").forEach((el) => el.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  document.getElementById("onlyActiveExp").addEventListener("change", renderLists);
+  document.getElementById("refreshBtn").addEventListener("click", fetchData);
+  document.getElementById("settingsBtn").addEventListener("click", openSettings);
+}
+
+async function fetchData() {
+  setLoading(true);
+  try {
+    const url = `${state.apiUrl}?pin=${encodeURIComponent(state.pin)}`;
+    const res = await fetch(url);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "Ошибка загрузки");
+    state.data = json.data;
+    renderDashboard();
+  } catch (err) {
+    alert("Ошибка синхронизации: " + err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function renderDashboard() {
+  if (!state.data) return;
+  const { metrics } = state.data;
+
+  document.getElementById("subDate").textContent = `${metrics.today} • З/п: ${metrics.payday}`;
+  document.getElementById("mDaily").textContent = metrics.dailyLimit;
+  document.getElementById("mTomorrow").textContent = metrics.tomorrowLimit;
+  document.getElementById("mBalance").textContent = metrics.balance;
+  document.getElementById("mDays").textContent = metrics.daysToPayday;
+  document.getElementById("mTotalFunds").textContent = metrics.totalFunds;
+  document.getElementById("mTotalExp").textContent = metrics.totalExpenses;
+  document.getElementById("mUntilZp").textContent = `${metrics.untilPaydayPerDay} / день`;
+
+  renderLists();
+}
+
+function renderLists() {
+  if (!state.data) return;
+
+  const accContainer = document.getElementById("accountsList");
+  accContainer.innerHTML = "";
+  state.data.accounts.forEach((item) => {
+    accContainer.appendChild(createRowItem(item.name, item.formatted, item.raw, () => {
+      openEditModal({
+        title: `Остаток: ${item.name}`,
+        action: "updateCell",
+        row: item.row,
+        col: item.col,
+        current: item.raw
+      });
+    }));
+  });
+
+  const incContainer = document.getElementById("incomesList");
+  incContainer.innerHTML = "";
+  state.data.incomes.forEach((item) => {
+    incContainer.appendChild(createRowItem(item.name, item.formatted, item.raw, () => {
+      openEditModal({
+        title: `Поступление: ${item.name}`,
+        action: "updateCell",
+        row: item.row,
+        col: item.col,
+        current: item.raw
+      });
+    }));
+  });
+
+  const expContainer = document.getElementById("expensesList");
+  expContainer.innerHTML = "";
+  const onlyActive = document.getElementById("onlyActiveExp").checked;
+
+  state.data.expenses
+    .filter((item) => !onlyActive || (item.raw !== "" && Number(item.raw) > 0))
+    .forEach((item) => {
+      expContainer.appendChild(createRowItem(item.name, item.formatted, item.raw, () => {
+        openEditModal({
+          title: `Расход: ${item.name}`,
+          action: "updateExpense",
+          row: item.row,
+          current: item.raw
+        });
+      }));
+    });
+}
+
+function createRowItem(title, formattedVal, rawVal, onClick) {
+  const div = document.createElement("div");
+  div.className = "list-item";
+  const isEmpty = rawVal === "" || rawVal === null || Number(rawVal) === 0;
+  div.innerHTML = `
+    <span class="item-title">${title}</span>
+    <span class="item-value ${isEmpty ? "empty" : ""}">${isEmpty ? "—" : formattedVal}</span>
+  `;
+  div.addEventListener("click", onClick);
+  return div;
+}
+
+function setupModals() {
+  const editModal = document.getElementById("editModal");
+  const modalInput = document.getElementById("modalInput");
+
+  document.querySelectorAll(".quick-btns button[data-delta]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const delta = Number(btn.dataset.delta);
+      const current = Number(modalInput.value) || 0;
+      modalInput.value = Math.max(0, current + delta);
+    });
+  });
+
+  document.getElementById("clearValBtn").addEventListener("click", () => {
+    modalInput.value = "";
+  });
+
+  document.getElementById("cancelModalBtn").addEventListener("click", () => {
+    editModal.classList.add("hidden");
+  });
+
+  document.getElementById("saveModalBtn").addEventListener("click", async () => {
+    if (!state.activeEdit) return;
+    const payload = {
+      pin: state.pin,
+      action: state.activeEdit.action,
+      row: state.activeEdit.row,
+      col: state.activeEdit.col,
+      value: modalInput.value
+    };
+    editModal.classList.add("hidden");
+    await sendUpdate(payload);
+  });
+
+  document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+    document.getElementById("settingsModal").classList.add("hidden");
+  });
+
+  document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+    state.apiUrl = document.getElementById("apiUrlInput").value.trim();
+    state.pin = document.getElementById("apiPinInput").value.trim();
+    localStorage.setItem("fin_api_url", state.apiUrl);
+    localStorage.setItem("fin_api_pin", state.pin);
+    document.getElementById("settingsModal").classList.add("hidden");
+    fetchData();
+  });
+}
+
+function openEditModal(config) {
+  state.activeEdit = config;
+  document.getElementById("modalTitle").textContent = config.title;
+  document.getElementById("modalInput").value = config.current !== "" ? config.current : "";
+  document.getElementById("editModal").classList.remove("hidden");
+  document.getElementById("modalInput").focus();
+}
+
+function openSettings() {
+  document.getElementById("apiUrlInput").value = state.apiUrl;
+  document.getElementById("apiPinInput").value = state.pin;
+  document.getElementById("settingsModal").classList.remove("hidden");
+}
+
+async function sendUpdate(payload) {
+  setLoading(true);
+  try {
+    const res = await fetch(state.apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "Ошибка записи");
+    state.data = json.data;
+    renderDashboard();
+  } catch (err) {
+    alert("Не удалось сохранить: " + err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(isLoading) {
+  const btn = document.getElementById("refreshBtn");
+  btn.textContent = isLoading ? "⏳" : "↻";
+}

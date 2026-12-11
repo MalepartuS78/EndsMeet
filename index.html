@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Финансы 2026</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Финансы 2026</h1>
+      <p id="subDate" class="subtext">Загрузка...</p>
+    </div>
+    <div class="top-actions">
+      <button id="refreshBtn" class="icon-btn" title="Обновить">↻</button>
+      <button id="settingsBtn" class="icon-btn" title="Настройки">⚙</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Главные карточки -->
+    <section class="summary-grid">
+      <div class="metric-card primary">
+        <span class="label">Траты в день</span>
+        <strong id="mDaily">—</strong>
+        <span class="sub">Завтра: <b id="mTomorrow">—</b></span>
+      </div>
+      <div class="metric-card">
+        <span class="label">Свободный баланс</span>
+        <strong id="mBalance">—</strong>
+        <span class="sub">До з/п: <b id="mDays">—</b> сут.</span>
+      </div>
+      <div class="metric-card">
+        <span class="label">Всего средств</span>
+        <strong id="mTotalFunds">—</strong>
+        <span class="sub">Счета + поступления</span>
+      </div>
+      <div class="metric-card">
+        <span class="label">План расходов</span>
+        <strong id="mTotalExp">—</strong>
+        <span class="sub">До аванса/зп: <b id="mUntilZp">—</b></span>
+      </div>
+    </section>
+
+    <!-- Переключатель вкладок -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="accountsTab">Счета и доходы</button>
+      <button class="tab" data-tab="expensesTab">Планируемые расходы</button>
+    </nav>
+
+    <!-- Вкладка: Счета и поступления -->
+    <section id="accountsTab" class="tab-content active">
+      <h2 class="section-title">Остатки на счетах</h2>
+      <div id="accountsList" class="card-list"></div>
+
+      <h2 class="section-title">Ожидаемые поступления</h2>
+      <div id="incomesList" class="card-list"></div>
+    </section>
+
+    <!-- Вкладка: Расходы -->
+    <section id="expensesTab" class="tab-content">
+      <div class="filter-bar">
+        <label><input type="checkbox" id="onlyActiveExp" /> Показывать только с суммой</label>
+      </div>
+      <div id="expensesList" class="card-list"></div>
+    </section>
+  </main>
+
+  <!-- Модальное окно редактирования значения -->
+  <div id="editModal" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="modalTitle">Изменить сумму</h3>
+      <input type="number" id="modalInput" inputmode="decimal" placeholder="Введите сумму" />
+      <div class="quick-btns">
+        <button type="button" data-delta="-500">-500</button>
+        <button type="button" data-delta="-100">-100</button>
+        <button type="button" data-delta="100">+100</button>
+        <button type="button" data-delta="500">+500</button>
+        <button type="button" id="clearValBtn" class="danger-outline">Очистить (0)</button>
+      </div>
+      <div class="modal-actions">
+        <button id="cancelModalBtn" class="btn secondary">Отмена</button>
+        <button id="saveModalBtn" class="btn primary">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек подключения -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Подключение к Google Таблице</h3>
+      <label class="field-label">URL веб-приложения (Apps Script)</label>
+      <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      <label class="field-label">Секретный PIN-код</label>
+      <input type="password" id="apiPinInput" placeholder="1234" />
+      <div class="modal-actions">
+        <button id="closeSettingsBtn" class="btn secondary">Закрыть</button>
+        <button id="saveSettingsBtn" class="btn primary">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
