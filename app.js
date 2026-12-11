@@ -1,5 +1,5 @@
 const state = {
-  apiUrl: localStorage.getItem("fin_api_url") || "",
+  apiUrl: localStorage.getItem("fin_api_url") || "https://script.google.com/macros/s/AKfycbych-8hdzrLRL4R5czVcTwsmnLngbuqRHCoG1NPlUSHqzlXaOhjhOZchXOtABFxOd5k/exec",
   pin: localStorage.getItem("fin_api_pin") || "",
   data: null,
   activeEdit: null
