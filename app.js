@@ -100,7 +100,10 @@ function renderLists() {
 
   const accContainer = document.getElementById("accountsList");
   accContainer.innerHTML = "";
+  let totalAccounts = 0;
+
   state.data.accounts.forEach((item) => {
+    totalAccounts += Number(item.raw) || 0;
     accContainer.appendChild(createRowItem(item.name, item.formatted, item.raw, () => {
       openEditModal({
         title: `Остаток: ${item.name}`,
@@ -111,6 +114,13 @@ function renderLists() {
       });
     }));
   });
+
+  const accountsTotalEl = document.getElementById("accountsTotal");
+  if (accountsTotalEl) {
+    accountsTotalEl.textContent = totalAccounts > 0
+      ? `${Math.round(totalAccounts).toLocaleString("ru-RU")} ₽`
+      : "—";
+  }
 
   const incContainer = document.getElementById("incomesList");
   incContainer.innerHTML = "";
