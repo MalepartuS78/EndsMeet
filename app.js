@@ -95,6 +95,17 @@ function renderDashboard() {
   renderLists();
 }
 
+function parseAmount(val) {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === "" || val === null || val === undefined) return 0;
+  const cleaned = String(val)
+    .replace(/[\s\u00A0\u202F]+/g, "")
+    .replace(/[^\d.,-]/g, "")
+    .replace(",", ".");
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : 0;
+}
+
 function renderLists() {
   if (!state.data) return;
 
@@ -103,7 +114,10 @@ function renderLists() {
   let totalAccounts = 0;
 
   state.data.accounts.forEach((item) => {
-    totalAccounts += Number(item.raw) || 0;
+    const rawNum = parseAmount(item.raw);
+    const amount = rawNum !== 0 ? rawNum : parseAmount(item.formatted);
+    totalAccounts += amount;
+
     accContainer.appendChild(createRowItem(item.name, item.formatted, item.raw, () => {
       openEditModal({
         title: `Остаток: ${item.name}`,
@@ -117,7 +131,7 @@ function renderLists() {
 
   const accountsTotalEl = document.getElementById("accountsTotal");
   if (accountsTotalEl) {
-    accountsTotalEl.textContent = totalAccounts > 0
+    accountsTotalEl.textContent = totalAccounts !== 0
       ? `${Math.round(totalAccounts).toLocaleString("ru-RU")} ₽`
       : "—";
   }
@@ -141,7 +155,7 @@ function renderLists() {
   const onlyActive = document.getElementById("onlyActiveExp").checked;
 
   state.data.expenses
-    .filter((item) => !onlyActive || (item.raw !== "" && Number(item.raw) > 0))
+    .filter((item) => !onlyActive || parseAmount(item.raw) > 0)
     .forEach((item) => {
       expContainer.appendChild(createRowItem(item.name, item.formatted, item.raw, () => {
         openEditModal({
@@ -157,7 +171,7 @@ function renderLists() {
 function createRowItem(title, formattedVal, rawVal, onClick) {
   const div = document.createElement("div");
   div.className = "list-item";
-  const isEmpty = rawVal === "" || rawVal === null || Number(rawVal) === 0;
+  const isEmpty = rawVal === "" || rawVal === null || parseAmount(rawVal) === 0;
   div.innerHTML = `
     <span class="item-title">${title}</span>
     <span class="item-value ${isEmpty ? "empty" : ""}">${isEmpty ? "—" : formattedVal}</span>
@@ -184,7 +198,7 @@ function openSpendModal() {
   const expSelect = document.getElementById("spendExpenseSelect");
   expSelect.innerHTML = `<option value="">— Обычная трата (не из плана) —</option>`;
   state.data.expenses
-    .filter((e) => e.raw !== "" && Number(e.raw) > 0)
+    .filter((e) => parseAmount(e.raw) > 0)
     .forEach((exp) => {
       const opt = document.createElement("option");
       opt.value = exp.row;
