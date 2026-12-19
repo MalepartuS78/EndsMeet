@@ -149,6 +149,7 @@ function parseAmount(val) {
 function renderLists() {
   if (!state.data) return;
 
+  // Счета
   const accContainer = document.getElementById("accountsList");
   accContainer.innerHTML = "";
   let totalAccounts = 0;
@@ -174,9 +175,14 @@ function renderLists() {
       : "—";
   }
 
+  // Поступления
   const incContainer = document.getElementById("incomesList");
   incContainer.innerHTML = "";
+  let totalIncomes = 0;
   state.data.incomes.forEach((item) => {
+    const rawNum = parseAmount(item.raw);
+    const amount = rawNum !== 0 ? rawNum : parseAmount(item.formatted);
+    totalIncomes += amount;
     incContainer.appendChild(createRowItem(item.name, item.formatted, item.raw, () => {
       openEditModal({
         title: `Поступление: ${item.name}`,
@@ -188,6 +194,14 @@ function renderLists() {
     }));
   });
 
+  const incomesTotalEl = document.getElementById("incomesTotal");
+  if (incomesTotalEl) {
+    incomesTotalEl.textContent = totalIncomes !== 0
+      ? `${Math.round(totalIncomes).toLocaleString("ru-RU")} ₽`
+      : "—";
+  }
+
+  // Расходы
   const expContainer = document.getElementById("expensesList");
   expContainer.innerHTML = "";
   const onlyActive = document.getElementById("onlyActiveExp").checked;
