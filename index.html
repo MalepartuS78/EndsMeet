@@ -2,19 +2,19 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>Финансы</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+
   <header class="topbar">
     <div>
-      <select id="sheetSelect" class="sheet-select" title="Выбор листа (года)">
-        <option value="">Финансы...</option>
-      </select>
-      <p id="subDate" class="subtext">Загрузка...</p>
+      <select id="sheetSelect" class="sheet-select"></select>
+      <div id="subDate" class="subtext">Финансы...</div>
     </div>
     <div class="top-actions">
       <button id="refreshBtn" class="icon-btn" title="Обновить">↻</button>
@@ -23,17 +23,17 @@
   </header>
 
   <main class="container">
-    <!-- Главные карточки -->
-    <section class="summary-grid">
+
+    <div class="summary-grid">
       <div class="metric-card primary">
         <span class="label">Траты в день</span>
         <strong id="mDaily">—</strong>
-        <span class="sub">Завтра: <b id="mTomorrow">—</b></span>
+        <span class="sub">Завтра: <span id="mTomorrow">—</span></span>
       </div>
       <div class="metric-card">
         <span class="label">Свободный баланс</span>
         <strong id="mBalance">—</strong>
-        <span class="sub">До з/п: <b id="mDays">—</b> сут.</span>
+        <span class="sub">До з/п: <span id="mDays">—</span> сут.</span>
       </div>
       <div class="metric-card">
         <span class="label">Всего средств</span>
@@ -43,55 +43,49 @@
       <div class="metric-card">
         <span class="label">План расходов</span>
         <strong id="mTotalExp">—</strong>
-        <span class="sub">До аванса/зп: <b id="mUntilZp">—</b></span>
+        <span class="sub">До аванса/зп: <span id="mUntilZp">—</span></span>
       </div>
-    </section>
+    </div>
 
-    <!-- Быстрая кнопка списания покупки -->
     <button id="quickSpendBtn" class="spend-cta">− Списать покупку с кошелька / карты</button>
 
-    <!-- Переключатель вкладок -->
-    <nav class="tabs">
-      <button class="tab active" data-tab="accountsTab">Счета и доходы</button>
-      <button class="tab" data-tab="expensesTab">Планируемые расходы</button>
-    </nav>
+    <div class="tabs">
+      <button class="tab active" data-tab="tab-accounts">Счета и доходы</button>
+      <button class="tab" data-tab="tab-expenses">Планируемые расходы</button>
+    </div>
 
-    <!-- Вкладка: Счета и поступления -->
-    <section id="accountsTab" class="tab-content active">
+    <div id="tab-accounts" class="tab-content active">
       <div class="section-header">
-        <h2 class="section-title">Остатки на счетах</h2>
+        <h3 class="section-title">Остатки на счетах</h3>
         <span id="accountsTotal" class="section-total">—</span>
       </div>
       <div id="accountsList" class="card-list"></div>
 
-      <h2 class="section-title">Ожидаемые поступления</h2>
+      <h3 class="section-title">Ожидаемые поступления</h3>
       <div id="incomesList" class="card-list"></div>
-    </section>
+    </div>
 
-    <!-- Вкладка: Расходы -->
-    <section id="expensesTab" class="tab-content">
+    <div id="tab-expenses" class="tab-content">
       <div class="filter-bar">
         <label><input type="checkbox" id="onlyActiveExp" /> Показывать только с суммой</label>
       </div>
       <div id="expensesList" class="card-list"></div>
-    </section>
+    </div>
+
   </main>
 
-  <!-- Модальное окно быстрого списания покупки -->
+  <!-- Модалка: списание покупки -->
   <div id="spendModal" class="modal hidden">
     <div class="modal-box">
       <h3>Списать покупку</h3>
       <label class="field-label">Сумма покупки (₽)</label>
-      <input type="number" id="spendAmountInput" inputmode="decimal" placeholder="Например: 450" />
-
+      <input id="spendAmountInput" type="text" inputmode="decimal" placeholder="0" />
       <label class="field-label">С какого счета списать?</label>
       <select id="spendAccountSelect"></select>
-
       <label class="field-label">Вычесть из планируемого расхода? (необязательно)</label>
       <select id="spendExpenseSelect">
         <option value="">— Обычная трата (не из плана) —</option>
       </select>
-
       <div class="modal-actions">
         <button id="cancelSpendBtn" class="btn secondary">Отмена</button>
         <button id="confirmSpendBtn" class="btn danger">Списать</button>
@@ -99,18 +93,18 @@
     </div>
   </div>
 
-  <!-- Модальное окно редактирования значения -->
+  <!-- Модалка: редактирование ячейки -->
   <div id="editModal" class="modal hidden">
     <div class="modal-box">
       <h3 id="modalTitle">Изменить сумму</h3>
-      <input type="number" id="modalInput" inputmode="decimal" placeholder="Введите сумму" />
+      <input id="modalInput" type="text" inputmode="decimal" placeholder="0" />
       <div class="quick-btns">
-        <button type="button" data-delta="-500">-500</button>
-        <button type="button" data-delta="-100">-100</button>
-        <button type="button" data-delta="100">+100</button>
-        <button type="button" data-delta="500">+500</button>
-        <button type="button" id="clearValBtn" class="danger-outline">Очистить (0)</button>
+        <button data-delta="-500" class="danger-outline">-500</button>
+        <button data-delta="-100" class="danger-outline">-100</button>
+        <button data-delta="100">+100</button>
+        <button data-delta="500">+500</button>
       </div>
+      <button id="clearValBtn" class="btn outline">Очистить (0)</button>
       <div class="modal-actions">
         <button id="cancelModalBtn" class="btn secondary">Отмена</button>
         <button id="saveModalBtn" class="btn primary">Сохранить</button>
@@ -118,21 +112,17 @@
     </div>
   </div>
 
-  <!-- Модальное окно настроек подключения -->
+  <!-- Модалка: настройки -->
   <div id="settingsModal" class="modal hidden">
     <div class="modal-box">
       <h3>Подключение и листы</h3>
       <label class="field-label">URL веб-приложения (Apps Script)</label>
-      <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      <input id="apiUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
       <label class="field-label">Секретный PIN-код</label>
-      <input type="password" id="apiPinInput" placeholder="1234" />
-
+      <input id="apiPinInput" type="text" inputmode="numeric" />
       <hr class="divider" />
-      <label class="field-label">Переход на новый год</label>
-      <button type="button" id="createNextYearBtn" class="btn outline">
-        + Создать лист следующего года
-      </button>
-
+      <div class="field-label">Переход на новый год</div>
+      <button id="createNextYearBtn" class="btn outline">+ Создать лист следующего года</button>
       <div class="modal-actions">
         <button id="closeSettingsBtn" class="btn secondary">Закрыть</button>
         <button id="saveSettingsBtn" class="btn primary">Сохранить</button>

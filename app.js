@@ -1,18 +1,27 @@
-// Вставьте сюда ваш URL веб-приложения Google Apps Script (заканчивается на /exec),
-// чтобы не вводить его вручную на новых устройствах:
 const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbych-8hdzrLRL4R5czVcTwsmnLngbuqRHCoG1NPlUSHqzlXaOhjhOZchXOtABFxOd5k/exec";
+const FETCH_TIMEOUT_MS = 25000;
 
 const state = {
   apiUrl: localStorage.getItem("fin_api_url") || DEFAULT_API_URL,
   pin: localStorage.getItem("fin_api_pin") || "1234",
-  sheet: localStorage.getItem("fin_active_sheet") || "", // Пусто = автовыбор текущего года
+  sheet: localStorage.getItem("fin_active_sheet") || "",
   data: null,
   activeEdit: null
 };
 
 document.addEventListener("DOMContentLoaded", () => {
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js").then((reg) => {
+      reg.addEventListener("updatefound", () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener("statechange", () => {
+          if (newWorker.state === "activated") {
+            showToast("Обновлено. Перезагрузите страницу.");
+          }
+        });
+      });
+    }).catch(() => {});
   }
 
   setupTabs();
@@ -24,6 +33,20 @@ document.addEventListener("DOMContentLoaded", () => {
     fetchData();
   }
 });
+
+function showToast(msg) {
+  let t = document.getElementById("toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "toast";
+    t.className = "toast";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 3000);
+}
 
 function setupTabs() {
   document.querySelectorAll(".tab").forEach((btn) => {
@@ -39,7 +62,6 @@ function setupTabs() {
   document.getElementById("settingsBtn").addEventListener("click", openSettings);
   document.getElementById("quickSpendBtn").addEventListener("click", openSpendModal);
 
-  // Переключение листа (года)
   document.getElementById("sheetSelect").addEventListener("change", (e) => {
     state.sheet = e.target.value;
     localStorage.setItem("fin_active_sheet", state.sheet);
@@ -47,16 +69,33 @@ function setupTabs() {
   });
 }
 
+function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal })
+    .finally(() => clearTimeout(timer));
+}
+
+async function safeJson(res) {
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`HTTP ${res.status}${text ? ": " + text.slice(0, 120) : ""}`);
+  }
+  try {
+    return await res.json();
+  } catch (e) {
+    throw new Error("Некорректный ответ сервера");
+  }
+}
+
 async function fetchData() {
   setLoading(true);
   try {
-    const params = new URLSearchParams({
-      pin: state.pin,
-      sheet: state.sheet
+    const url = `${state.apiUrl}?sheet=${encodeURIComponent(state.sheet)}`;
+    const res = await fetchWithTimeout(url, {
+      headers: { "X-Pin": state.pin }
     });
-    const url = `${state.apiUrl}?${params.toString()}`;
-    const res = await fetch(url);
-    const json = await res.json();
+    const json = await safeJson(res);
     if (!json.ok) throw new Error(json.error || "Ошибка загрузки");
     state.data = json.data;
     state.sheet = json.data.currentSheet;
@@ -72,7 +111,6 @@ function renderDashboard() {
   if (!state.data) return;
   const { metrics, currentSheet, availableSheets } = state.data;
 
-  // Заполняем селектор листов
   const sheetSelect = document.getElementById("sheetSelect");
   sheetSelect.innerHTML = "";
   (availableSheets || [currentSheet]).forEach((name) => {
@@ -112,12 +150,10 @@ function renderLists() {
   const accContainer = document.getElementById("accountsList");
   accContainer.innerHTML = "";
   let totalAccounts = 0;
-
   state.data.accounts.forEach((item) => {
     const rawNum = parseAmount(item.raw);
     const amount = rawNum !== 0 ? rawNum : parseAmount(item.formatted);
     totalAccounts += amount;
-
     accContainer.appendChild(createRowItem(item.name, item.formatted, item.raw, () => {
       openEditModal({
         title: `Остаток: ${item.name}`,
@@ -153,7 +189,6 @@ function renderLists() {
   const expContainer = document.getElementById("expensesList");
   expContainer.innerHTML = "";
   const onlyActive = document.getElementById("onlyActiveExp").checked;
-
   state.data.expenses
     .filter((item) => !onlyActive || parseAmount(item.raw) > 0)
     .forEach((item) => {
@@ -172,10 +207,17 @@ function createRowItem(title, formattedVal, rawVal, onClick) {
   const div = document.createElement("div");
   div.className = "list-item";
   const isEmpty = rawVal === "" || rawVal === null || parseAmount(rawVal) === 0;
-  div.innerHTML = `
-    <span class="item-title">${title}</span>
-    <span class="item-value ${isEmpty ? "empty" : ""}">${isEmpty ? "—" : formattedVal}</span>
-  `;
+
+  const titleSpan = document.createElement("span");
+  titleSpan.className = "item-title";
+  titleSpan.textContent = title;
+
+  const valSpan = document.createElement("span");
+  valSpan.className = "item-value" + (isEmpty ? " empty" : "");
+  valSpan.textContent = isEmpty ? "—" : formattedVal;
+
+  div.appendChild(titleSpan);
+  div.appendChild(valSpan);
   div.addEventListener("click", onClick);
   return div;
 }
@@ -183,6 +225,10 @@ function createRowItem(title, formattedVal, rawVal, onClick) {
 function openSpendModal() {
   if (!state.data) {
     alert("Сначала загрузите данные из таблицы");
+    return;
+  }
+  if (!state.data.accounts || state.data.accounts.length === 0) {
+    alert("Нет доступных счетов для списания");
     return;
   }
 
@@ -246,20 +292,22 @@ function setupModals() {
     await sendUpdate(payload);
   });
 
-  // Модальное окно списания покупки
   document.getElementById("cancelSpendBtn").addEventListener("click", () => {
     spendModal.classList.add("hidden");
   });
 
   document.getElementById("confirmSpendBtn").addEventListener("click", async () => {
-    const amount = Number(document.getElementById("spendAmountInput").value);
+    const amount = parseAmount(document.getElementById("spendAmountInput").value);
     if (!amount || amount <= 0) {
       alert("Введите сумму покупки больше 0");
       return;
     }
     const accountRow = Number(document.getElementById("spendAccountSelect").value);
+    if (!accountRow) {
+      alert("Выберите счёт для списания");
+      return;
+    }
     const expenseRowVal = document.getElementById("spendExpenseSelect").value;
-
     spendModal.classList.add("hidden");
     await sendUpdate({
       pin: state.pin,
@@ -271,16 +319,13 @@ function setupModals() {
     });
   });
 
-  // Создание листа нового года
   document.getElementById("createNextYearBtn").addEventListener("click", async () => {
     const match = (state.sheet || "").match(/(\d{4})/);
     const currentYear = match ? Number(match[1]) : new Date().getFullYear();
     const targetYear = currentYear + 1;
-
     if (!confirm(`Продублировать лист «${state.sheet || "текущий"}» и создать «Финансы ${targetYear}»?`)) {
       return;
     }
-
     document.getElementById("settingsModal").classList.add("hidden");
     await sendUpdate({
       pin: state.pin,
@@ -290,7 +335,6 @@ function setupModals() {
     });
   });
 
-  // Настройки
   document.getElementById("closeSettingsBtn").addEventListener("click", () => {
     document.getElementById("settingsModal").classList.add("hidden");
   });
@@ -322,12 +366,15 @@ function openSettings() {
 async function sendUpdate(payload) {
   setLoading(true);
   try {
-    const res = await fetch(state.apiUrl, {
+    const res = await fetchWithTimeout(state.apiUrl, {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+        "X-Pin": state.pin
+      },
       body: JSON.stringify(payload)
     });
-    const json = await res.json();
+    const json = await safeJson(res);
     if (!json.ok) throw new Error(json.error || "Ошибка записи");
     state.data = json.data;
     state.sheet = json.data.currentSheet;
