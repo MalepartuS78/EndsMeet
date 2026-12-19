@@ -91,10 +91,12 @@ async function safeJson(res) {
 async function fetchData() {
   setLoading(true);
   try {
-    const url = `${state.apiUrl}?sheet=${encodeURIComponent(state.sheet)}`;
-    const res = await fetchWithTimeout(url, {
-      headers: { "X-Pin": state.pin }
+    const params = new URLSearchParams({
+      pin: state.pin,
+      sheet: state.sheet
     });
+    const url = `${state.apiUrl}?${params.toString()}`;
+    const res = await fetchWithTimeout(url);
     const json = await safeJson(res);
     if (!json.ok) throw new Error(json.error || "Ошибка загрузки");
     state.data = json.data;
@@ -368,10 +370,7 @@ async function sendUpdate(payload) {
   try {
     const res = await fetchWithTimeout(state.apiUrl, {
       method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8",
-        "X-Pin": state.pin
-      },
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
     const json = await safeJson(res);
