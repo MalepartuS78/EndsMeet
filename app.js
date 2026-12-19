@@ -130,7 +130,6 @@ function renderDashboard() {
   document.getElementById("mDays").textContent = metrics.daysToPayday;
   document.getElementById("mTotalFunds").textContent = metrics.totalFunds;
   document.getElementById("mTotalExp").textContent = metrics.totalExpenses;
-  document.getElementById("mUntilZp").textContent = `${metrics.untilPaydayPerDay} / день`;
 
   renderLists();
 }
@@ -257,6 +256,11 @@ function openSpendModal() {
     accSelect.appendChild(opt);
   });
 
+  // Восстанавливаем последний использованный счёт, если он ещё есть в списке
+  const lastAccount = localStorage.getItem("fin_last_spend_account");
+  const lastExists = lastAccount && state.data.accounts.some((a) => String(a.row) === lastAccount);
+  accSelect.value = lastExists ? lastAccount : String(state.data.accounts[0].row);
+
   const expSelect = document.getElementById("spendExpenseSelect");
   expSelect.innerHTML = `<option value="">— Обычная трата (не из плана) —</option>`;
   state.data.expenses
@@ -323,6 +327,9 @@ function setupModals() {
       alert("Выберите счёт для списания");
       return;
     }
+    // Запоминаем счёт как последний использованный
+    localStorage.setItem("fin_last_spend_account", String(accountRow));
+
     const expenseRowVal = document.getElementById("spendExpenseSelect").value;
     spendModal.classList.add("hidden");
     await sendUpdate({
